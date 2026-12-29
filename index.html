@@ -104,9 +104,18 @@ tailwind.config={theme:{extend:{colors:{zamrud:'#064E3B',emas:'#D97706',kabut:'#
 
 <section id="testimoni" class="bg-kabut py-20">
   <div class="wrap">
-    <h2 class="judul muncul">Cerita alumni</h2>
-    <p class="mt-2 text-sm text-slate-500">Contoh testimoni. Akan diganti dengan ulasan asli peserta.</p>
+    <h2 class="judul">Ulasan peserta</h2>
+    <p id="info" class="mt-2 text-sm text-slate-500">Memuat ulasan…</p>
     <div id="ulasan" class="mt-10 grid md:grid-cols-3 gap-6"></div>
+    <form id="form" class="mt-12 max-w-xl mx-auto bg-white rounded-2xl p-6 shadow-sm space-y-4">
+      <h3 class="text-xl font-bold text-zamrud">Tulis ulasan Anda</h3>
+      <input name="nama" required maxlength="40" placeholder="Nama" aria-label="Nama" class="w-full border border-slate-300 rounded-xl p-3">
+      <select name="program" aria-label="Program" class="w-full border border-slate-300 rounded-xl p-3 bg-white"><option>Kalam</option><option>TOAFL</option><option>Kitabah</option></select>
+      <textarea name="ulasan" required maxlength="300" rows="4" placeholder="Pengalaman Anda belajar di Bialimali" aria-label="Ulasan" class="w-full border border-slate-300 rounded-xl p-3"></textarea>
+      <p class="text-xs text-slate-500">Nama dan ulasan akan tampil untuk umum.</p>
+      <button class="btn-emas w-full">Kirim Ulasan</button>
+      <p id="status" role="status" class="text-sm text-center"></p>
+    </form>
   </div>
 </section>
 
@@ -164,17 +173,37 @@ $('kartu').innerHTML = program.map(([id,ikon,nama,arab,fokus,poin,target]) => `
  </article>`).join('');
 
 $('unggul').innerHTML = [
- ['🎓','Mentor Berpengalaman & Kompeten','Dibimbing pengajar Magister Pendidikan Bahasa Arab yang menguasai bidangnya.'],
+ ['🎓','Mentor Berpengalaman & Kompeten','Dibimbing pengajar yang menguasai bidangnya.'],
  ['🧭','Kurikulum Terstruktur & Praktis','Materi bertahap dan langsung dipraktikkan.'],
- ['💬','Kelas Interaktif & Fleksibel','Tersedia online maupun tatap muka (khusus pulau Lombok).'],
+ ['💬','Kelas Interaktif & Fleksibel','Tersedia online maupun tatap muka.'],
  ['📜','Modul Eksklusif & Sertifikat','Bahan belajar khusus dan bukti penyelesaian.']
 ].map(([i,j,d])=>`<div class="muncul"><span class="kubah w-14 h-16 bg-emerald-50 grid place-items-center text-2xl" aria-hidden="true">${i}</span><h3 class="mt-4 font-bold text-zamrud">${j}</h3><p class="mt-2 text-sm">${d}</p></div>`).join('');
 
-$('ulasan').innerHTML = [
- ['Alumni A','Program Kalam','Dulu saya ragu membuka mulut. Setelah rutin hiwar, saya berani presentasi dalam bahasa Arab.'],
- ['Alumni B','Program TOAFL','Latihan soal dan Try Out membuat saya paham strateginya. Skor TOAFL saya akhirnya memenuhi syarat.'],
- ['Alumni C','Program Kitabah','Tashih dari mentor sangat detail. Sekarang saya lebih percaya diri menulis karya ilmiah berbahasa Arab.']
-].map(([n,p,t])=>`<figure class="muncul bg-white rounded-2xl p-7 border border-slate-100"><blockquote class="leading-relaxed">“${t}”</blockquote><figcaption class="mt-5 flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-zamrud text-white grid place-items-center font-bold">${n.slice(-1)}</span><span><b class="block text-zamrud">${n}</b><small>${p}</small></span></figcaption></figure>`).join('');
+const API = 'https://script.google.com/macros/s/AKfycbyn2Nxos_KSSWheI_p7TVfwLjh9QUGa2i-m2nyDuof82YFqW4XxBkUQetqNqTcbU3xNuA/exec';
+const el = (tag, teks, kelas = '') => { const e = document.createElement(tag); e.textContent = teks; e.className = kelas; return e; };
+async function muatUlasan() {
+  try {
+    const data = await (await fetch(API)).json();
+    $('ulasan').replaceChildren(...data.map(u => {
+      const k = el('figure', '', 'bg-white rounded-2xl p-7 border border-slate-100 break-words');
+      k.append(el('blockquote', '“' + u.ulasan + '”'), el('b', u.nama, 'block mt-5 text-zamrud'), el('small', 'Program ' + u.program));
+      return k;
+    }));
+    $('info').textContent = data.length ? 'Ditulis langsung oleh pengunjung.' : 'Belum ada ulasan. Jadilah yang pertama.';
+  } catch { $('info').textContent = 'Ulasan belum dapat dimuat.'; }
+}
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, tombol = f.querySelector('button');
+  tombol.disabled = true; $('status').textContent = 'Mengirim…';
+  try {
+    const r = await (await fetch(API, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(f))) })).json();
+    if (!r.ok) throw 0;
+    f.reset(); $('status').textContent = 'Terima kasih, ulasan Anda sudah terkirim.'; muatUlasan();
+  } catch { $('status').textContent = 'Gagal mengirim. Silakan coba lagi.'; }
+  tombol.disabled = false;
+};
+muatUlasan();
 
 $('tanya').innerHTML = [
  ['Apakah pemula dari nol bisa ikut?','Bisa. Placement test menentukan level awal, lalu materi diberikan bertahap mulai dari dasar.'],
